@@ -1,0 +1,29 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Interview answers</title><link rel="icon" href="data:,">
+<style>
+:root{--paper:#e9ede8;--sheet:#fcfdfb;--ink:#13231e;--soft:#52625b;--line:#c8d2ca;--accent:#b93c23;--serif:"Iowan Old Style",Palatino,Georgia,serif;--sans:"Avenir Next",Avenir,"Helvetica Neue",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:500 17px/1.5 var(--sans)}
+main{max-width:820px;margin:0 auto;padding:28px 16px 80px}
+section{background:var(--sheet);border-radius:16px;padding:clamp(24px,5vw,52px);margin-bottom:20px}
+h1,h2{font:600 clamp(28px,5vw,40px)/1.25 var(--serif);margin:0 0 22px;padding-bottom:.1em;text-wrap:balance}
+p{font:400 20px/1.6 var(--serif);margin:0 0 20px}p span{display:block}strong{color:var(--accent)}
+video{display:block;width:100%;max-height:75vh;background:#000;border-radius:12px;margin-bottom:26px}
+nav{padding:0 8px 20px}nav a{display:block;padding:8px 0;color:var(--ink);font-weight:600}
+input{width:100%;font:500 18px/1.5 var(--sans);padding:12px 14px;border:1.5px solid var(--soft);border-radius:10px;margin:6px 0 14px}
+button{font:650 17px/1.4 var(--sans);padding:12px 24px;border:0;border-radius:99px;background:var(--ink);color:#fff}
+.m{font:500 16px/1.5 var(--sans);color:var(--soft)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style></head><body><main id="m"><section><h1>Private page</h1><form id="f"><label for="k">Password</label><input id="k" type="password" autocomplete="off"><button>Open</button><p class="m" id="e" role="status"></p></form></section></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function get(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw Error('load');return new Uint8Array(await r.arrayBuffer())}
+const dec=(k,b)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));
+async function open_(pw){$('#e').textContent='Opening...';let b;
+try{b=await get('data.bin')}catch{$('#e').textContent='Could not load the page. Check your connection and try again.';return}
+let k,D;try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim()),'PBKDF2',false,['deriveKey']);
+k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
+D=JSON.parse(new TextDecoder().decode(await dec(k,b.slice(16))))}catch{$('#e').textContent='That password did not work.';return}
+$('#m').innerHTML=`<nav aria-label="Questions">${D.map(q=>`<a href="#" data-q="${q.id}">${esc(q.q)}</a>`).join('')}</nav>`+D.map(q=>`<section id="${q.id}"><h2>${esc(q.q)}</h2>${q.video?`<div data-v="${q.video}"><p class="m">Loading video...</p></div>`:''}${q.answer.split(/\n\s*\n/).filter(x=>x.trim()).map(p=>`<p>${p.split('\n').map(l=>`<span>${esc(l).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}</span>`).join('')}</p>`).join('')}</section>`).join('');
+for(const a of document.querySelectorAll('[data-q]'))a.onclick=e=>{e.preventDefault();document.getElementById(a.dataset.q).scrollIntoView({behavior:'smooth'})};
+for(const d of document.querySelectorAll('[data-v]'))try{const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(new Blob([await dec(k,await get(d.dataset.v))],{type:'video/mp4'}));d.replaceChildren(v)}catch{d.innerHTML='<p class="m">The video did not load. Refresh to try again.</p>'}}
+$('#f').onsubmit=e=>{e.preventDefault();open_($('#k').value)};
+const h=decodeURIComponent(location.hash.slice(1));if(h)open_(h);
+</script></body></html>
